@@ -58,6 +58,9 @@ export default function Editor() {
   const [loadPw, setLoadPw] = useState<{ incorrect: boolean } | null>(null);
   const openInput = useRef<HTMLInputElement>(null);
   const imageTrigger = useRef<() => void>(() => {});
+  const registerImageTrigger = useCallback((fn: () => void) => {
+    imageTrigger.current = fn;
+  }, []);
 
   /* Load the project named in the URL (also restores after a refresh). */
   useEffect(() => {
@@ -258,7 +261,7 @@ export default function Editor() {
         e.target.value = "";
         if (f) openFile(f);
       }} />
-      <ImageTrigger register={(fn) => (imageTrigger.current = fn)} />
+      <ImageTrigger register={registerImageTrigger} />
       {readOnlyReason ? (
         <div role="note" className="flex items-center gap-2 border-b border-warning/30 bg-warning-soft px-3 py-1.5 text-[12.5px]">
           <Lock size={14} className="shrink-0 text-warning" /> {t("editor.encrypted")}
@@ -317,7 +320,11 @@ export default function Editor() {
 /** Hidden image input that the "I" shortcut can trigger. */
 function ImageTrigger({ register }: { register: (fn: () => void) => void }) {
   const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => register(() => ref.current?.click()), [register]);
+  // Braces matter: the effect must not return the opener, or React would run it as the
+  // cleanup on every re-render and pop up the image file picker.
+  useEffect(() => {
+    register(() => ref.current?.click());
+  }, [register]);
   return (
     <input
       ref={ref}
